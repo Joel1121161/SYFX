@@ -18,7 +18,13 @@ button.pri{background:var(--ac);color:#fff;font-weight:600}
 button.red{background:var(--red);color:#fff}
 button.ghost{background:none;padding:6px 8px}
 input,select,textarea{background:var(--bg);border:1px solid var(--p3);border-radius:8px;padding:10px 12px;width:100%;font-size:16px}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;padding:0;border-radius:13px;border:0;background:#4a4958;position:relative;cursor:pointer}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+input[type=checkbox]:checked{background:var(--green)}
+input[type=checkbox]:checked::after{left:23px}
+input[type=checkbox]:disabled{opacity:.45;cursor:default}
+.swatch{width:32px;height:32px;border-radius:50%;padding:0;border:3px solid transparent;flex:none}
+.swatch.on{border-color:#fff}
 input[type=color]{padding:2px;height:40px;width:70px}
 :focus-visible{outline:2px solid var(--ac2);outline-offset:1px}
 .hide{display:none!important}
@@ -79,7 +85,11 @@ input[type=color]{padding:2px;height:40px;width:70px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>input,.row>select{flex:1;width:auto;min-width:0}
 label.f{display:flex;flex-direction:column;gap:4px;color:var(--mu);font-size:13px}
-label.c{display:flex;gap:8px;align-items:center}
+label.c{display:flex;gap:10px;align-items:center;cursor:pointer}
+label.c em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:var(--mu)}
+label.c em::after{content:"AUS"}
+label.c input:checked~em{color:var(--green)}
+label.c input:checked~em::after{content:"AN"}
 #auth{position:fixed;inset:0;background:var(--bg);z-index:10;display:grid;place-items:center;padding:20px;overflow:auto}
 #auth form{width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
 #auth img{width:100%;max-width:320px;align-self:center}

@@ -241,6 +241,7 @@ function renderSide() {
   $('userbar').replaceChildren(
     h('button', { class: 'who', onclick: accountModal, title: 'Account wechseln' }, avatar(u),
       h('span', { class: 'grow' }, nameEl(u), h('div', { class: 'mu' }, '@' + u.username + ' ⇅'))),
+    u.is_owner || u.is_admin ? h('button', { class: 'ghost', 'aria-label': 'Admin-Panel', title: 'Admin-Panel', onclick: () => adminPanel() }, '🛡️') : null,
     h('button', { class: 'ghost', 'aria-label': 'Profil bearbeiten', onclick: profileModal }, '⚙️'));
 }
 
@@ -370,11 +371,12 @@ function modal(title, build) {
   const box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' },
     h('div', { class: 'row' }, h('h2', { class: 'grow' }, title), h('button', { class: 'ghost', 'aria-label': 'Schließen', onclick: closeModal }, '✕')));
   build(box);
-  overlay = h('div', { class: 'overlay', onclick: e => e.target === overlay && closeModal() }, box);
+  // Wichtig: Der Handler darf nie false zurückgeben, sonst sind Schalter, Farb- und Dateiauswahl im Fenster blockiert
+  overlay = h('div', { class: 'overlay', onclick: e => { if (e.target === overlay) closeModal(); } }, box);
   document.body.append(overlay);
 }
 const field = (label, input) => h('label', { class: 'f' }, label, input);
-const check = (label, on) => { const i = h('input', { type: 'checkbox', checked: !!on }); return [i, h('label', { class: 'c' }, i, label)]; };
+const check = (label, on) => { const i = h('input', { type: 'checkbox', checked: !!on }); return [i, h('label', { class: 'c' }, i, label, h('em'))]; };
 
 // Bild verkleinern und hochladen, spart Speicherplatz
 async function upload(file, max) {
@@ -438,13 +440,7 @@ function userModal(uid) {
           can('ban') ? h('button', { class: 'red', onclick: () => confirm(p.display_name + ' permanent bannen?') && act('mod_ban', { s: sid, u: uid, p_reason: '' }, 'Gebannt')() }, 'Permaban') : null));
       }
     }
-    if (me().is_owner) {
-      box.append(h('div', { class: 'cat' }, 'Nur du als SYFX-Besitzer'),
-        h('button', { onclick: async () => { if ((await rpc('set_verified', { u: uid, v: !p.verified })).ok) { closeModal(); toast('Gespeichert'); } } }, p.verified ? 'Blauen Haken entfernen' : 'Blauen Haken geben'));
-      if (uid !== S.uid) box.append(h('button', { class: 'red', onclick: async () => {
-        if (confirm(p.banned ? 'Account entsperren?' : 'Account für ganz SYFX sperren?') && (await rpc('set_account_ban', { u: uid, v: !p.banned })).ok) closeModal();
-      } }, p.banned ? 'Account entsperren' : 'Account komplett sperren'));
-    }
+    if (me().is_owner || me().is_admin) box.append(h('div', { class: 'cat' }, 'SYFX-Verwaltung'), adminButtons(p, () => userModal(uid)));
   });
 }
 
@@ -504,13 +500,46 @@ function serverModal() {
   });
 }
 
+// Fertige Farben zum Antippen, rechts daneben eine eigene
+function colorPicker(input) {
+  const row = h('div', { class: 'row' });
+  const mark = () => row.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b.dataset.c === input.value));
+  row.append(...['#a67bff', '#e5484d', '#ff8a3d', '#ffd23f', '#30c56c', '#2dd4bf', '#1d9bf0', '#ff6bcb', '#ffffff'].map(c =>
+    h('button', { type: 'button', class: 'swatch', style: 'background:' + c, 'data-c': c, 'aria-label': 'Farbe ' + c, onclick: e => { e.preventDefault(); input.value = c; mark(); } })), input);
+  input.oninput = mark;
+  mark();
+  return row;
+}
+
+/* ---------- Admin-Panel (Besitzer und SYFX-Admins) ---------- */
+const mayLock = p => p.id !== S.uid && !p.is_owner && (me().is_owner || (me().is_admin && !p.is_admin));
+function adminButtons(p, after) {
+  const run = (fn, args) => async () => { if ((await rpc(fn, args)).ok) { await loadAll(); after(); } };
+  return h('div', { class: 'row' },
+    me().is_owner ? h('button', { class: p.verified ? '' : 'pri', onclick: run('set_verified', { u: p.id, v: !p.verified }) }, p.verified ? 'Haken entfernen' : 'Blauen Haken geben') : null,
+    me().is_owner && p.id !== S.uid ? h('button', { onclick: run('set_admin', { u: p.id, v: !p.is_admin }) }, p.is_admin ? 'Admin entfernen' : 'Zum Admin machen') : null,
+    mayLock(p) ? h('button', { class: 'red', onclick: () => confirm(p.banned ? 'Account entsperren?' : 'Account für ganz SYFX sperren?') && run('set_account_ban', { u: p.id, v: !p.banned })() }, p.banned ? 'Entsperren' : 'Sperren') : null);
+}
+function adminPanel(term = '') {
+  modal('🛡️ Admin-Panel', box => {
+    const list = h('div'), search = h('input', { placeholder: 'Account suchen', value: term, 'aria-label': 'Account suchen' });
+    const fill = () => list.replaceChildren(...S.profiles.filter(p => (p.username + ' ' + p.display_name).toLowerCase().includes(search.value.toLowerCase())).map(p =>
+      h('div', { style: 'border-top:1px solid var(--p3);padding:10px 0;display:flex;flex-direction:column;gap:8px' },
+        h('div', { class: 'row' }, avatar(p), h('span', { class: 'grow' }, nameEl(p), h('div', { class: 'mu' }, '@' + p.username + (p.is_owner ? ' · Besitzer' : p.is_admin ? ' · Admin' : '') + (p.banned ? ' · gesperrt' : '')))),
+        adminButtons(p, () => adminPanel(search.value)))));
+    search.oninput = fill;
+    fill();
+    box.append(h('p', { class: 'mu' }, S.profiles.length + ' Accounts'), search, list);
+  });
+}
+
 function roleModal(r) {
   const sid = S.server;
   modal(r ? 'Rolle bearbeiten' : 'Neue Rolle', box => {
     const name = h('input', { value: r?.name || '', maxLength: 32 }), color = h('input', { type: 'color', value: r?.color || '#a67bff' });
     const perms = Object.entries({ server: 'Server verwalten', channels: 'Kanäle verwalten', roles: 'Rollen verwalten', kick: 'Kicken', timeout: 'Timeout geben', ban: 'Bannen', messages: 'Nachrichten löschen' })
       .map(([k, label]) => [k, ...check(label, r?.perms[k])]);
-    box.append(field('Name', name), field('Farbe', color), ...perms.map(p => p[2]), h('button', { class: 'pri', onclick: async () => {
+    box.append(field('Name', name), h('div', { class: 'f' }, h('span', { class: 'mu' }, 'Farbe'), colorPicker(color)), h('div', { class: 'cat' }, 'Berechtigungen'), ...perms.map(p => p[2]), h('button', { class: 'pri', onclick: async () => {
       const p = Object.fromEntries(perms.map(([k, i]) => [k, i.checked]));
       if ((await rpc('save_role', { s: sid, r: r?.id || null, p_name: name.value, p_color: color.value, p_perms: p })).ok) { await loadAll(); serverModal(); }
     } }, 'Speichern'));
