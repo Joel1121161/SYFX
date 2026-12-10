@@ -200,6 +200,53 @@ audio{max-width:100%;margin-top:6px}
 #userbar button.ghost{min-width:30px;padding:4px}
 #userbar .av{width:32px;height:32px}
 #userbar .who{gap:8px}
+/* Version 5 */
+#msgs.chat{display:flex;flex-direction:column}
+#msgs.chat>*{flex:none}#msgs.chat>:first-child{margin-top:auto}
+#members{width:280px}
+#members h3{font-size:17px;padding:8px 6px 12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--p3)}
+.tab{background:none;color:var(--mu)}.tab.on,.tab:hover{background:var(--p3);color:var(--tx)}
+.friend{display:flex;align-items:center;gap:12px;padding:10px 8px;border-top:1px solid var(--p3)}
+.friend:hover{background:#ffffff08;border-radius:8px}
+button.round{width:38px;height:38px;border-radius:50%;background:var(--p1);display:grid;place-items:center;padding:0;flex:none;color:var(--mu)}
+button.round:hover{color:var(--tx)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:48px 16px;color:var(--mu)}
+.empty .ic{width:56px;height:56px;stroke-width:1.2}
+.empty.small{padding:20px 8px;gap:6px}
+.welcome{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:24px 6px 18px;border-bottom:1px solid var(--p3);margin-bottom:10px}
+.welcome h1{font-size:26px;line-height:1.2;overflow-wrap:anywhere}
+.bigicon{width:68px;height:68px;border-radius:50%;background:var(--p3);display:grid;place-items:center}
+.bigicon .ic{width:36px;height:36px}
+#userbar .split-btn{display:flex;align-items:center;border-radius:8px}
+#userbar .split-btn:hover{background:var(--p3)}
+#userbar .split-btn.off{background:#e5484d26;color:var(--red)}
+#userbar .split-btn.off button{color:var(--red)}
+#userbar button.chev{min-width:14px;padding:0;margin-left:-3px}
+#userbar .chev .ic{width:12px;height:12px}
+#userbar .av{width:36px;height:36px}
+#userbar{padding:8px 6px}
+.face.on::after{width:12px;height:12px}
+.face.idle::after,.sdot.idle{background:radial-gradient(circle at 25% 25%,var(--p2) 0 42%,#f0b232 46%)}
+.face.dnd::after,.sdot.dnd{background:linear-gradient(var(--red) 38%,#fff 38% 62%,var(--red) 62%)}
+.face.invisible::after,.sdot.invisible{background:radial-gradient(circle,var(--p2) 0 35%,#80848e 40%)}
+.sdot{width:14px;height:14px;border-radius:50%;background:var(--green);flex:none}
+.overlay.pop{background:transparent;place-items:end start;padding:0 0 74px 80px}
+.overlay.pop .modal{width:320px;max-height:calc(100dvh - 90px)}
+.modal.self>.row:first-child{position:absolute;right:24px;margin-top:8px;z-index:2}
+.modal.self{position:relative}
+.modal.self>.row:first-child button{background:#0007;color:#fff;border-radius:50%}
+.avrow{display:flex;align-items:flex-start;gap:10px}
+.bubble{margin-top:6px;background:var(--p3);border-radius:14px;max-width:180px;overflow-wrap:anywhere;text-align:left;font-size:13px}
+.line.on{background:var(--p3)}
+.modal.self .line .grow{white-space:normal}
+#left{width:348px}
+@media(max-width:760px){
+  .overlay.pop{place-items:end center;padding:0;background:#0009}
+  .overlay.pop .modal{width:100%;border-radius:16px 16px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  #members{width:min(300px,86vw)}
+}
+@media(min-width:761px) and (max-width:1100px){#members{display:none}body.mem #members{display:block}}
 </style>
 </head>
 <body>
@@ -244,7 +291,7 @@ audio{max-width:100%;margin-top:6px}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=4"></script>
-<script src="extras.js?v=4"></script>
+<script src="app.js?v=5"></script>
+<script src="extras.js?v=5"></script>
 </body>
 </html>

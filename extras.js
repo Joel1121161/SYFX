@@ -2,6 +2,7 @@
 /* SYFX – Einstellungen, Profilkarten, Events, Status, Geräte (lädt nach app.js) */
 
 Object.assign(ICONS, {
+  chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
   calendar: 'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18',
   bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.700 21a2 2 0 0 1-3.400 0',
@@ -32,13 +33,29 @@ const copy = (text, done = 'Kopiert') => navigator.clipboard?.writeText(text).th
 
 /* ---------- Leiste unten links ---------- */
 function renderUserbar() {
-  const u = me();
+  const u = me(), st = u.status || 'online';
+  const split = (icon, label, off, onclick, devices) => h('div', { class: 'split-btn' + (off ? ' off' : '') },
+    iconBtn(icon, label, onclick), iconBtn('down', devices[1] + ' wählen', () => deviceMenu(...devices), 'ghost chev'));
   $('userbar').replaceChildren(
-    h('button', { class: 'who', onclick: selfCard, title: 'Mein Profil' }, face(u),
-      h('span', { class: 'grow' }, h('div', { class: 'grow' }, nameEl(u)), h('div', { class: 'mu grow' }, u.status_text || STATUS[u.status] || '@' + u.username))),
-    iconBtn(pref.muted ? 'micOff' : 'mic', pref.muted ? 'Stummschaltung aufheben' : 'Stummschalten', toggleMute, pref.muted ? 'ghost danger' : 'ghost'),
-    iconBtn(pref.deaf ? 'headOff' : 'head', pref.deaf ? 'Ton einschalten' : 'Ton ausschalten', toggleDeaf, pref.deaf ? 'ghost danger' : 'ghost'),
+    h('button', { class: 'who', onclick: selfCard, title: 'Status und Profil' }, face(u),
+      h('span', { class: 'grow' }, h('div', { class: 'grow' }, nameEl(u)), h('div', { class: 'mu grow' }, u.status_text || STATUS[st]))),
+    split(pref.muted ? 'micOff' : 'mic', pref.muted ? 'Stummschaltung aufheben' : 'Stummschalten', pref.muted, toggleMute, ['mic', 'Mikrofon', 'audioinput']),
+    split(pref.deaf ? 'headOff' : 'head', pref.deaf ? 'Ton einschalten' : 'Ton ausschalten', pref.deaf, toggleDeaf, ['speaker', 'Lautsprecher', 'audiooutput']),
     iconBtn('gear', 'Einstellungen', () => settingsPage()));
+}
+// Kleines Fenster direkt über der Leiste (am Handy von unten)
+function popover(title, build) {
+  modal(title, build);
+  overlay.classList.add('pop');
+}
+async function deviceMenu(key, label, kind) {
+  const list = await navigator.mediaDevices?.enumerateDevices().catch(() => []) || [];
+  popover(label, box => {
+    const choose = id => { pref[key] = id; savePref(); if (key === 'speaker') call?.peers.forEach(p => p.videoEl.setSinkId?.(id).catch(() => {})); closeModal(); toast(label + ' gewählt'); };
+    for (const [id, name] of [['', 'Standard'], ...list.filter(d => d.kind === kind && d.deviceId && d.deviceId !== 'default').map((d, i) => [d.deviceId, d.label || `${label} ${i + 1}`])])
+      box.append(h('button', { class: 'line', onclick: () => choose(id) }, h('span', { class: 'grow' }, name), pref[key] === id ? h('span', { class: 'badge' }, 'Aktiv') : null));
+    box.append(section(null, line('gear', 'Alle Sprach-Einstellungen', () => settingsPage('voice'))));
+  });
 }
 function toggleMute() {
   pref.muted = !pref.muted;
@@ -71,20 +88,105 @@ const section = (title, ...kids) => h('div', { class: 'box' }, title ? h('div', 
 const line = (icon, label, onclick, cls = '') => h('button', { type: 'button', class: 'line ' + cls, onclick }, ic(icon), h('span', { class: 'grow' }, label));
 const since = d => d ? new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
+const STATUS_HINT = { online: 'Alle sehen, dass du da bist', idle: 'Gerade nicht am Gerät', dnd: 'Keine Töne und Hinweise', invisible: 'Du wirkst offline, kannst aber alles nutzen' };
+const statusDot = st => h('span', { class: 'sdot ' + st });
+
 function selfCard() {
-  const u = me();
-  modal('Mein Profil', box => {
-    box.classList.add('card');
-    const text = h('input', { value: u.status_text || '', maxLength: 80, placeholder: 'Eigener Status' });
-    const status = h('select', { 'aria-label': 'Status' }, Object.entries(STATUS).map(([v, l]) => h('option', { value: v, selected: u.status === v }, l)));
-    const save = async () => { if ((await rpc('set_status', { p_status: status.value, p_text: text.value })).ok) { await loadAll(); trackOnline(); } };
-    status.onchange = save; text.onchange = save;
-    box.append(...profileHead(u),
-      section('Status', status, text),
+  const u = me(), st = u.status || 'online';
+  popover('', box => {
+    box.classList.add('card', 'self');
+    const setStatus = async (status, text) => {
+      if ((await rpc('set_status', { p_status: status, p_text: text })).ok) { await loadAll(); trackOnline(); selfCard(); }
+    };
+    const text = h('input', { value: u.status_text || '', maxLength: 80, placeholder: 'Was machst du gerade?', 'aria-label': 'Eigener Status' });
+    text.onkeydown = ev => ev.key === 'Enter' && setStatus(st, text.value);
+    const textRow = h('div', { class: 'row hide' }, text, h('button', { class: 'pri', onclick: () => setStatus(st, text.value) }, 'OK'));
+    const options = h('div', { class: 'col hide' }, Object.entries(STATUS).map(([v, label]) =>
+      h('button', { class: 'line' + (v === st ? ' on' : ''), onclick: () => setStatus(v, u.status_text || '') }, statusDot(v),
+        h('span', { class: 'grow' }, label, h('div', { class: 'mu' }, STATUS_HINT[v])))));
+    box.append(
+      h('div', { class: 'banner', style: 'background:' + (u.banner || 'var(--ac)') }),
+      h('div', { class: 'avrow' }, h('div', { class: 'cardav' }, face(u, 'l')),
+        h('button', { class: 'bubble', onclick: () => { textRow.classList.toggle('hide'); text.focus(); } }, u.status_text || '+ Status setzen')),
+      textRow,
+      h('div', null, h('h2', null, nameEl(u)), h('div', { class: 'mu' }, '@' + u.username + (u.is_owner ? ' · SYFX-Besitzer' : u.is_admin ? ' · SYFX-Admin' : ''))),
       section(null, line('edit', 'Profil bearbeiten', () => settingsPage('profile')),
-        line('swap', 'Account wechseln', accountModal),
-        line('copy', 'Nutzer-ID kopieren', () => copy(u.id))));
+        h('button', { class: 'line', 'aria-expanded': 'false', onclick: ev => { const open = !options.classList.toggle('hide'); ev.currentTarget.setAttribute('aria-expanded', open); } },
+          statusDot(st), h('span', { class: 'grow' }, STATUS[st]), ic('right')),
+        options),
+      section(null, line('swap', 'Account wechseln', accountModal), line('copy', 'Nutzer-ID kopieren', () => copy(u.id))));
   });
+}
+
+/* ---------- Freunde, Privatchat-Profil, Begrüßung ---------- */
+let friendTab = 'online', friendDraft = '';
+const presenceText = p => !online.has(p.id) ? 'Offline' : p.status_text || STATUS[p.status] || 'Online';
+
+function renderFriends(box) {
+  const other = f => prof(f.from_id === S.uid ? f.to_id : f.from_id);
+  const accepted = S.friends.filter(f => f.accepted).map(other);
+  const incomingReq = S.friends.filter(f => !f.accepted && f.to_id === S.uid), sent = S.friends.filter(f => !f.accepted && f.from_id === S.uid);
+  const tab = (id, label, count) => h('button', { class: 'tab' + (friendTab === id ? ' on' : ''), onclick: () => { friendTab = id; renderFriends(box); } },
+    label, count ? h('span', { class: 'badge' }, String(count)) : null);
+  const row = (p, ...buttons) => h('div', { class: 'friend' }, face(p, '', () => userModal(p.id)),
+    h('div', { class: 'grow' }, h('div', { class: 'grow' }, nameEl(p), h('span', { class: 'mu' }, ' @' + p.username)), h('div', { class: 'mu grow' }, presenceText(p))), ...buttons);
+  const remove = (id, label) => iconBtn('x', label, () => confirm(label + '?') && rpc('friend_remove', { t: id }), 'round');
+  const friendRow = p => row(p, iconBtn('chat', 'Schreiben', () => openDm(p.id), 'round'),
+    iconBtn('phone', 'Anrufen', async () => { await openDm(p.id); if (S.channel) joinCall(S.channel, true); }, 'round'), remove(p.id, 'Freund entfernen'));
+  const empty = (text) => h('div', { class: 'empty' }, ic('users'), h('p', null, text), h('button', { class: 'pri', onclick: () => { friendTab = 'add'; renderFriends(box); } }, 'Freund hinzufügen'));
+
+  const body = [];
+  if (friendTab === 'online' || friendTab === 'all') {
+    const list = friendTab === 'online' ? accepted.filter(p => online.has(p.id)) : accepted;
+    body.push(h('div', { class: 'cat' }, `${friendTab === 'online' ? 'Online' : 'Alle Freunde'} — ${list.length}`), ...(list.length ? list.map(friendRow) : [empty(friendTab === 'online' ? 'Gerade ist niemand online.' : 'Noch keine Freunde.')]));
+  } else if (friendTab === 'pending') {
+    body.push(h('div', { class: 'cat' }, `An dich — ${incomingReq.length}`), ...incomingReq.map(f => row(prof(f.from_id),
+      h('button', { class: 'pri', onclick: () => rpc('friend_add', { p_name: prof(f.from_id).username }) }, 'Annehmen'), remove(f.from_id, 'Anfrage ablehnen'))),
+      h('div', { class: 'cat' }, `Gesendet — ${sent.length}`), ...sent.map(f => row(prof(f.to_id), remove(f.to_id, 'Anfrage zurückziehen'))));
+  } else {
+    const input = h('input', { value: friendDraft, placeholder: 'Anmeldename deines Freundes', 'aria-label': 'Anmeldename deines Freundes' });
+    input.oninput = () => friendDraft = input.value;
+    const add = async name => { if ((await rpc('friend_add', { p_name: name })).ok) { friendDraft = ''; await loadAll(); toast('Anfrage gesendet'); } };
+    input.onkeydown = ev => ev.key === 'Enter' && add(input.value);
+    const known = new Set([S.uid, ...S.friends.flatMap(f => [f.from_id, f.to_id])]);
+    const suggest = S.profiles.filter(p => !known.has(p.id) && !p.banned && S.members.some(m => m.user_id === p.id)).slice(0, 8);
+    body.push(h('p', { class: 'mu' }, 'Gib den Namen ein, mit dem sich dein Freund anmeldet.'), h('div', { class: 'row' }, input, h('button', { class: 'pri', onclick: () => add(input.value) }, 'Anfrage senden')),
+      suggest.length ? h('div', { class: 'cat' }, 'Von deinen Servern') : null, ...suggest.map(p => row(p, h('button', { onclick: () => add(p.username) }, 'Hinzufügen'))));
+  }
+  const typing = document.activeElement?.closest?.('#msgs') && document.activeElement.tagName === 'INPUT';
+  box.replaceChildren(h('div', { class: 'tabs' }, tab('online', 'Online'), tab('all', 'Alle'), tab('pending', 'Ausstehend', incomingReq.length), tab('add', 'Freund hinzufügen')), ...body.filter(Boolean));
+  if (typing) box.querySelector('input')?.focus();
+}
+
+// Rechte Spalte außerhalb von Servern
+function renderAside(el) {
+  const c = channel();
+  if (c?.type === 'dm') {
+    const p = dmPartner(c.id);
+    const shared = S.servers.filter(s => S.members.some(m => m.server_id === s.id && m.user_id === p.id));
+    return el.replaceChildren(h('div', { class: 'col' }, ...profileHead(p),
+      section('Über mich', h('div', null, p.bio || 'Noch nichts eingetragen.')),
+      section('Mitglied seit', h('div', null, since(p.created_at))),
+      section(`Gemeinsame Server — ${shared.length}`, ...shared.map(s => h('button', { class: 'line', onclick: () => go(s.id) }, h('span', { class: 'grow' }, s.name)))),
+      h('button', { onclick: () => userModal(p.id) }, 'Ganzes Profil')));
+  }
+  const active = S.friends.filter(f => f.accepted).map(f => prof(f.from_id === S.uid ? f.to_id : f.from_id)).filter(p => online.has(p.id));
+  el.replaceChildren(h('h3', null, 'Jetzt aktiv'), ...(active.length ? active.map(p => {
+    const v = S.voice.find(v => v.user_id === p.id && new Date(v.seen) > Date.now() - 60000);
+    const vc = v && S.channels.find(x => x.id === v.channel_id);
+    return section(null, h('button', { class: 'line', onclick: () => userModal(p.id) }, face(p), h('span', { class: 'grow' }, nameEl(p), h('div', { class: 'mu grow' }, presenceText(p)))),
+      vc ? h('button', { class: 'line', onclick: () => joinCall(vc.id) }, ic('volume'), h('span', { class: 'grow' }, 'In ' + chanTitle(vc)), h('span', { class: 'badge' }, 'Beitreten')) : null);
+  }) : [h('div', { class: 'empty small' }, h('p', null, 'Noch ist es ruhig.'), h('p', { class: 'mu' }, 'Hier siehst du, welche Freunde online sind und in welchem Sprachkanal sie sitzen.'))]));
+}
+
+function welcome(c) {
+  const dm = c.type === 'dm', p = dm && dmPartner(c.id);
+  return h('div', { class: 'welcome' }, dm ? avatar(p, 'l') : h('div', { class: 'bigicon' }, ic(c.private ? 'lock' : 'hash')),
+    h('h1', null, dm ? p.display_name : 'Willkommen in ' + c.name),
+    h('p', { class: 'mu' }, dm ? `Das ist der Anfang eures Privatchats mit @${p.username}.` : 'Hier fängt der Kanal an.'),
+    h('div', { class: 'row' }, ...(dm ? [h('button', { onclick: () => joinCall(c.id, true) }, 'Anrufen')]
+      : [h('button', { onclick: () => serverModal('invite') }, 'Freunde einladen'), can('channels') ? h('button', { onclick: () => channelModal(c) }, 'Kanal bearbeiten') : null,
+        canWrite(c) ? h('button', { onclick: () => send('Hallo zusammen!') }, 'Hallo sagen') : null])));
 }
 
 function userModal(uid) {

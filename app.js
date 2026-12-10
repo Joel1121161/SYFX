@@ -309,7 +309,7 @@ function renderSide() {
 }
 
 // Profilbild mit Online-Punkt
-const face = (p, cls = '', onclick) => h('span', { class: 'face' + (online.has(p.id) ? ' on ' + online.get(p.id) : '') }, avatar(p, cls, onclick));
+const face = (p, cls = '', onclick) => h('span', { class: 'face' + (p.id === S.uid ? ' on ' + (prof(p.id).status || 'online') : online.has(p.id) ? ' on ' + (prof(p.id).status || online.get(p.id)) : '') }, avatar(p, cls, onclick));
 
 function renderVoiceNames() {
   const fresh = Date.now() - 60000;
@@ -327,7 +327,7 @@ function renderHead() {
     ...(c?.type === 'dm' ? [iconBtn('phone', 'Anrufen', () => joinCall(c.id, true)),
       iconBtn('video', 'Videoanruf', async () => { await joinCall(c.id, true); toggleCam(); })] : []),
     ...(c ? [iconBtn('search', 'Suchen', searchModal), iconBtn('pin', 'Angepinnte Nachrichten', pinsModal)] : []),
-    S.server ? iconBtn('users', 'Mitglieder', () => document.body.classList.toggle('mem')) : '');
+    S.server ? iconBtn('users', 'Mitglieder', () => document.body.classList.toggle('mem')) : c ? iconBtn('user', 'Profil anzeigen', () => document.body.classList.toggle('mem')) : '');
   const write = canWrite(c);
   $('composer').classList.toggle('hide', !c);
   $('input').disabled = !write;
@@ -338,8 +338,8 @@ function renderHead() {
 
 function renderMembers() {
   const el = $('members');
-  el.classList.toggle('hide', !S.server);
-  if (!S.server) return el.replaceChildren();
+  el.classList.remove('hide');
+  if (!S.server) return renderAside(el);
   const c = channel(), groups = new Map(), offline = [];
   const mem = S.members.filter(m => m.server_id === S.server && (!c || canSee(c, m.user_id)))
     .sort((a, b) => rank(S.server, b.user_id) - rank(S.server, a.user_id));
@@ -365,9 +365,10 @@ function renderMessages() {
   const atBottom = switched || box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   shownChannel = S.channel;
   if (switched) watchTyping(S.channel);
+  box.classList.toggle('chat', !!S.channel);
   if (!S.channel) return S.server ? box.replaceChildren(h('p', { class: 'mu' }, 'Wähle links einen Kanal.')) : renderFriends(box);
   const sid = channel()?.server_id;
-  box.replaceChildren(...(S.messages.length ? S.messages.map(m => messageEl(m, sid)) : [h('p', { class: 'mu' }, 'Noch keine Nachrichten. Schreib die erste.')]));
+  box.replaceChildren(...(S.messages.length < 100 ? [welcome(channel())] : []), ...S.messages.map(m => messageEl(m, sid)));
   if (atBottom) {
     box.scrollTop = box.scrollHeight;
     box.querySelectorAll('img.att').forEach(i => i.onload = () => box.scrollTop = box.scrollHeight);
@@ -474,21 +475,6 @@ function messageModal(m) {
     if (m.author_id === S.uid || (sid && can('messages', sid)))
       box.append(h('button', { class: 'red', onclick: async () => { closeModal(); await rpc('delete_message', { m: m.id }); scheduleMsgs(); } }, 'Löschen'));
   });
-}
-
-function renderFriends(box) {
-  const input = h('input', { placeholder: 'Name deines Freundes', 'aria-label': 'Name deines Freundes' });
-  const row = (id, ...buttons) => h('div', { class: 'row' }, avatar(prof(id), '', () => userModal(id)),
-    h('span', { class: 'grow' }, nameEl(prof(id)), h('span', { class: 'mu' }, ' @' + prof(id).username)), ...buttons);
-  const other = f => f.from_id === S.uid ? f.to_id : f.from_id;
-  const remove = id => h('button', { onclick: () => rpc('friend_remove', { t: id }) }, 'Entfernen');
-  const section = (title, items) => items.length ? [h('div', { class: 'cat' }, title), ...items] : [];
-  box.replaceChildren(h('div', { class: 'modal', style: 'border:0;background:none;padding:0;max-height:none' },
-    h('div', { class: 'row' }, input, h('button', { class: 'pri', onclick: async () => { if ((await rpc('friend_add', { p_name: input.value })).ok) { input.value = ''; toast('Anfrage gesendet'); } } }, 'Freund hinzufügen')),
-    section('Anfragen an dich', S.friends.filter(f => !f.accepted && f.to_id === S.uid).map(f => row(f.from_id,
-      h('button', { class: 'pri', onclick: () => rpc('friend_add', { p_name: prof(f.from_id).username }) }, 'Annehmen'), remove(f.from_id)))),
-    section('Freunde', S.friends.filter(f => f.accepted).map(f => row(other(f), h('button', { onclick: () => openDm(other(f)) }, 'Schreiben'), remove(other(f))))),
-    section('Gesendet', S.friends.filter(f => !f.accepted && f.from_id === S.uid).map(f => row(f.to_id, remove(f.to_id))))));
 }
 
 async function openDm(uid) {
@@ -855,8 +841,9 @@ function trackOnline() {
 async function watchOnline() {
   const ch = onlineCh = sb.channel('online', { config: { private: true, presence: { key: S.uid } } });
   ch.on('presence', { event: 'sync' }, () => {
-    online.clear(); Object.entries(ch.presenceState()).forEach(([id, [info]]) => online.set(id, info.status || 'online'));
+    online.clear(); Object.entries(ch.presenceState()).forEach(([id, metas]) => online.set(id, metas.at(-1).status || 'online'));
     renderSide(); renderMembers(); renderVoiceNames();
+    if (!S.server && !S.channel) renderMessages();
   }).subscribe(status => status === 'SUBSCRIBED' && trackOnline());
 }
 let typingCh = null, typingSent = 0;
@@ -913,7 +900,7 @@ async function start() {
         if (p.eventType === 'INSERT') incoming(p.new);
         if (p.eventType === 'DELETE' || p.new.channel_id === S.channel) scheduleMsgs();
       } else if (p.table === 'reactions' || p.table === 'votes') scheduleMsgs();
-      else if (p.table === 'voice') q(sb.from('voice').select('*')).then(v => { S.voice = v; renderVoiceNames(); }).catch(() => {});
+      else if (p.table === 'voice') q(sb.from('voice').select('*')).then(v => { S.voice = v; renderVoiceNames(); if (!S.server) renderMembers(); }).catch(() => {});
       else if (p.table !== 'events' && p.table !== 'event_rsvp') scheduleAll();
     })
     .subscribe(status => status === 'SUBSCRIBED' && scheduleAll());
