@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#050507">
+<meta name="theme-color" content="#121214">
 <title>SYFX</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{--bg:#050507;--p1:#0d0d12;--p2:#14141c;--p3:#1e1e29;--tx:#f2f1f7;--mu:#9795a8;--ac:#6a1bf0;--ac2:#a67bff;--red:#e5484d;--green:#30c56c}
+:root{--bg:#121214;--p1:#1a1a1e;--p2:#202024;--p3:#2e2e34;--tx:#efeff1;--mu:#9b9ca3;--ac:#2563eb;--ac2:#6ea8ff;--fs:15px;--red:#e5484d;--green:#30c56c}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -18,7 +18,7 @@ button.pri{background:var(--ac);color:#fff;font-weight:600}
 button.red{background:var(--red);color:#fff}
 button.ghost{background:none;padding:6px 8px}
 input,select,textarea{background:var(--bg);border:1px solid var(--p3);border-radius:8px;padding:10px 12px;width:100%;font-size:16px}
-input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;padding:0;border-radius:13px;border:0;background:#4a4958;position:relative;cursor:pointer}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;padding:0;border-radius:13px;border:0;background:#55565e;position:relative;cursor:pointer}
 input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 input[type=checkbox]:checked{background:var(--green)}
 input[type=checkbox]:checked::after{left:23px}
@@ -107,6 +107,99 @@ label.c input:checked~em::after{content:"AN"}
 }
 @media(min-width:761px) and (max-width:1000px){#members{display:none}body.mem #members{display:block}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Version 3 */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+button.ghost{color:var(--mu);display:inline-grid;place-items:center;min-width:34px;min-height:34px}
+button.ghost:hover{color:var(--tx)}
+button:disabled,textarea:disabled{opacity:.45;cursor:default}
+.head>.ic{color:var(--mu)}
+.head{box-shadow:0 1px 4px #0006}
+#rail hr{width:32px;border:0;border-top:2px solid var(--p3);flex:none}
+.srv{transition:border-radius .15s,background .15s}
+.srv:hover{border-radius:14px}
+.srv.add{color:var(--green)}
+.dot{position:relative}
+.dot::after{content:"";position:absolute;right:2px;bottom:2px;width:11px;height:11px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
+.srv.dot{overflow:visible}.srv.dot img{border-radius:inherit}
+.chan{display:flex;align-items:center}
+.chan .edit{opacity:0}.chan:hover .edit,.chan .edit:focus-visible{opacity:1}
+.chan .ic,.chan .edit .ic{width:18px;height:18px}
+button.fold{background:none;padding:0;display:flex;align-items:center;gap:2px;font-weight:700;text-transform:uppercase;color:var(--mu)}
+.fold .ic{width:14px;height:14px}
+.item.off{opacity:.45}
+.face{position:relative;display:inline-flex;flex:none}
+.face.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--p1)}
+.av.bot{background:#3a3b42}
+.msg{border-radius:8px;padding:6px}
+.msg:hover{background:#ffffff08}
+.msg.mention{background:#2563eb26;box-shadow:inset 3px 0 var(--ac2)}
+.msg.flash{background:#2563eb55}
+.tools{display:flex;align-items:flex-start;gap:2px;opacity:0}
+.msg:hover .tools,.msg:focus-within .tools{opacity:1}
+@media(hover:none){.tools,.chan .edit{opacity:.55}.tools button[aria-label="Antworten"]{display:none}}
+.quote{display:flex;gap:6px;align-items:center;max-width:100%;background:none;padding:0 0 2px;color:var(--mu);font-size:13px}
+.quote .ic{width:14px;height:14px}
+.poll button.mine{outline:2px solid var(--ac2)}
+.result{border-top:1px solid var(--p3);padding:8px 0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+#typing{height:18px;padding:0 14px;font-size:12px}
+#replybar{display:flex;align-items:center;gap:8px;margin:0 10px;padding:4px 8px 4px 12px;background:var(--p1);border-radius:8px;font-size:13px}
+#composer{padding-top:4px}
+#composer button{height:44px}
+#picker{padding:0 10px}
+.emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:2px;max-height:170px;overflow-y:auto;background:var(--bg);border-radius:10px;padding:6px;flex:none}
+.emojis button{background:none;padding:4px;font-size:22px}
+.emojis button:hover{background:var(--p3)}
+.roles{display:flex;flex-direction:column;gap:8px;padding-left:12px;border-left:2px solid var(--p3)}
+.roledot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+#callbar button.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;padding:0}
+#callbar button.act{background:var(--ac)}
+.modal{box-shadow:0 20px 60px #000a}
+.modal>*{flex:none}
+button.ghost.menu-btn{display:none}
+@media(max-width:760px){button.ghost.menu-btn{display:inline-grid}}
+/* Version 4 */
+#msgs{font-size:var(--fs)}
+body.compact .msg{padding:1px 6px}body.compact .msg>.av{width:20px;height:20px;font-size:10px}
+#left{width:336px}
+#userbar{margin:0 8px 8px;border-radius:10px;background:var(--p2);border:1px solid var(--p3);gap:0;padding:6px}
+#userbar .who{margin-right:4px}#userbar .mu{font-size:12px}
+.danger,button.ghost.danger{color:var(--red)}
+.face.idle::after{background:#f0b232}.face.dnd::after{background:var(--red)}
+#sidehead{cursor:pointer}
+.item .ic{width:18px;height:18px}.item .ic[aria-hidden]+.mu{margin-left:4px}
+.item .grow>.grow .ic{width:14px;height:14px;color:#f0b232;margin-left:5px}
+.modal.card{gap:12px}
+.banner{height:84px;margin:0;border-radius:10px;flex:none}
+.cardav{margin:-48px 0 -4px 14px;position:relative}
+.cardav .av.l{width:76px;height:76px;border:5px solid var(--p1);box-sizing:content-box}
+.statustext{margin-top:6px;padding:6px 10px;background:var(--p2);border-radius:10px;display:inline-block}
+.box{background:var(--p2);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.boxtitle{font-size:12px;font-weight:700;color:var(--mu)}
+.line{display:flex;gap:12px;align-items:center;background:none;text-align:left;padding:8px 4px}
+.line:hover{background:var(--p3)}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.page{position:fixed;inset:0;z-index:18;display:flex;background:var(--p2);padding-top:env(safe-area-inset-top)}
+.pagenav{width:260px;flex:none;background:var(--p1);padding:16px 10px;overflow-y:auto}
+.pagemain{flex:1;min-width:0;overflow-y:auto;position:relative;padding:28px 24px 60px}
+.pagebody{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.pageclose{position:fixed;right:14px;top:calc(12px + env(safe-area-inset-top));background:var(--p3);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;padding:0;z-index:2}
+.split{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.split>.col{flex:1 1 280px}
+.modal.preview{flex:1 1 260px;width:auto;max-height:none;box-shadow:none}
+.meter{height:10px;border-radius:5px;background:var(--bg);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--green)}
+.pagebody input[type=file]{font-size:14px}
+code{background:var(--bg);border-radius:6px;padding:6px 8px;font-size:13px;overflow-wrap:anywhere}
+audio{max-width:100%;margin-top:6px}
+.overlay{z-index:20}
+@media(max-width:760px){
+  .page{flex-direction:column}
+  .pagenav{width:auto;display:flex;gap:6px;overflow-x:auto;padding:10px 56px 10px 10px;align-items:center}
+  .pagenav .cat{display:none}.pagenav .item{width:auto;white-space:nowrap;flex:none}
+  .pagemain{padding:16px 14px 60px}
+}
+#userbar button.ghost{min-width:30px;padding:4px}
+#userbar .av{width:32px;height:32px}
+#userbar .who{gap:8px}
 </style>
 </head>
 <body>
@@ -135,11 +228,15 @@ label.c input:checked~em::after{content:"AN"}
     <div class="head" id="mainhead"></div>
     <section id="call" class="hide"><div id="tiles"></div><div id="callbar"></div></section>
     <div id="msgs"></div>
+    <div id="typing" class="mu" aria-live="polite"></div>
+    <div id="replybar" class="hide"></div>
     <form id="composer">
-      <button type="button" id="attach" aria-label="Datei senden">＋</button>
+      <button type="button" class="ghost" id="attach" aria-label="Datei senden"></button>
       <input type="file" id="file" class="hide">
       <textarea id="input" rows="1" maxlength="2000" aria-label="Nachricht"></textarea>
-      <button class="pri" aria-label="Senden">➤</button>
+      <button type="button" class="ghost" id="voicemsg" aria-label="Sprachnachricht aufnehmen" title="Sprachnachricht"></button>
+      <button type="button" class="ghost" id="emoji" aria-label="Emoji einfügen"></button>
+      <button class="pri" id="sendbtn" aria-label="Senden"></button>
     </form>
   </main>
   <aside id="members"></aside>
@@ -147,6 +244,7 @@ label.c input:checked~em::after{content:"AN"}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=4"></script>
+<script src="extras.js?v=4"></script>
 </body>
 </html>
